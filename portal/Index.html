@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>출시 포털</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f4f5f7;
+      color: #172b4d;
+      min-height: 100vh;
+    }
+
+    header {
+      background: #0052cc;
+      color: white;
+      padding: 16px 24px;
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .tabs {
+      display: flex;
+      background: white;
+      border-bottom: 2px solid #e4e7eb;
+      padding: 0 24px;
+    }
+
+    .tab {
+      padding: 14px 20px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      color: #6b778c;
+      border-bottom: 2px solid transparent;
+      margin-bottom: -2px;
+    }
+
+    .tab.active {
+      color: #0052cc;
+      border-bottom-color: #0052cc;
+    }
+
+    .content {
+      padding: 24px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+
+    .card {
+      background: white;
+      border-radius: 8px;
+      padding: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+    }
+
+    .card h2 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 20px;
+      color: #172b4d;
+    }
+
+    .field { margin-bottom: 16px; }
+
+    label {
+      display: block;
+      font-size: 13px;
+      font-weight: 500;
+      color: #6b778c;
+      margin-bottom: 6px;
+    }
+
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid #dfe1e6;
+      border-radius: 4px;
+      font-size: 14px;
+      color: #172b4d;
+      background: white;
+    }
+
+    input:focus, select:focus {
+      outline: none;
+      border-color: #0052cc;
+      box-shadow: 0 0 0 2px rgba(0,82,204,0.2);
+    }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn-primary { background: #0052cc; color: white; }
+    .btn-primary:hover { background: #0047b3; }
+    .btn-primary:disabled { background: #b3caf5; cursor: not-allowed; }
+
+    .btn-success { background: #00875a; color: white; }
+    .btn-success:hover { background: #007350; }
+    .btn-success:disabled { background: #b3d9cc; cursor: not-allowed; }
+
+    .status {
+      margin-top: 16px;
+      padding: 12px;
+      border-radius: 4px;
+      font-size: 13px;
+      display: none;
+    }
+
+    .status.success { background: #e3fcef; color: #006644; display: block; }
+    .status.error   { background: #ffebe6; color: #bf2600; display: block; }
+    .status.loading { background: #f4f5f7; color: #6b778c; display: block; }
+
+    .release-info {
+      background: #e8f0fe;
+      border-radius: 6px;
+      padding: 12px 16px;
+      margin-bottom: 20px;
+      font-size: 13px;
+    }
+
+    .release-info strong { color: #0052cc; }
+
+    .build-time {
+      font-size: 11px;
+      color: #6b778c;
+      margin-top: 2px;
+    }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+  </style>
+</head>
+<body>
+
+<header>출시 포털 (테스트)</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('launch')">출시팀</div>
+  <div class="tab" onclick="switchTab('qa')">QA팀</div>
+</div>
+
+<div class="content">
+
+  <!-- 출시팀 패널 -->
+  <div id="panel-launch" class="panel active">
+    <div class="card">
+      <h2>🚀 릴리즈 생성</h2>
+      <div class="field">
+        <label>업데이트 번호 (예: M38)</label>
+        <input type="text" id="updateNumber" placeholder="M38">
+      </div>
+      <div class="field">
+        <label>버전명 (예: 1.27.13)</label>
+        <input type="text" id="versionName" placeholder="1.27.13">
+      </div>
+      <button class="btn btn-primary" onclick="createRelease()">릴리즈 생성 + 팀 알림 발송</button>
+      <div id="launch-status" class="status"></div>
+    </div>
+  </div>
+
+  <!-- QA팀 패널 -->
+  <div id="panel-qa" class="panel">
+    <div class="card">
+      <h2>✅ QA Sign Off</h2>
+      <div id="release-info-box" class="release-info" style="display:none"></div>
+      <div class="field">
+        <label>승인 빌드 번호 (예: 1.27.13_383751)</label>
+        <input type="text" id="buildNumber" placeholder="1.27.13_383751">
+      </div>
+      <button class="btn btn-success" id="signOffBtn" onclick="signOff()">Sign Off</button>
+      <div id="qa-status" class="status"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  function switchTab(tab) {
+    document.querySelectorAll('.tab').forEach((t, i) => {
+      t.classList.toggle('active', ['launch','qa'][i] === tab);
+    });
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('panel-' + tab).classList.add('active');
+
+    if (tab === 'qa') loadQAPanel();
+  }
+
+  // ── 출시팀: 릴리즈 생성 ──────────────────────
+  function createRelease() {
+    const version = document.getElementById('versionName').value.trim();
+    const update  = document.getElementById('updateNumber').value.trim();
+    const status  = document.getElementById('launch-status');
+
+    if (!version || !update) {
+      showStatus(status, 'error', '버전명과 업데이트 번호를 입력해주세요.');
+      return;
+    }
+
+    showStatus(status, 'loading', '생성 중...');
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res.success) {
+          showStatus(status, 'success', `✅ [${update}] 릴리즈 생성 완료! Slack 알림이 발송됐어요.`);
+        } else {
+          showStatus(status, 'error', '생성 실패: ' + (res.message || ''));
+        }
+      })
+      .withFailureHandler(err => showStatus(status, 'error', '오류: ' + err.message))
+      .createRelease(version, update);
+  }
+
+  // ── QA팀: 빌드 목록 + 현재 릴리즈 ──────────────
+  function loadQAPanel() {
+    loadCurrentRelease();
+  }
+
+  function loadCurrentRelease() {
+    google.script.run
+      .withSuccessHandler(release => {
+        const box = document.getElementById('release-info-box');
+        if (release) {
+          box.style.display = 'block';
+          box.innerHTML = `현재 릴리즈: <strong>[${release.updateNumber}] ${release.versionName}</strong>`;
+        } else {
+          box.style.display = 'block';
+          box.innerHTML = '생성된 릴리즈가 없어요. 출시팀에 문의해주세요.';
+        }
+      })
+      .getCurrentRelease();
+  }
+
+  // ── QA팀: Sign Off ────────────────────────────
+  function signOff() {
+    const buildNumber = document.getElementById('buildNumber').value.trim();
+    const status      = document.getElementById('qa-status');
+
+    if (!buildNumber) {
+      showStatus(status, 'error', '빌드 번호를 입력해주세요.');
+      return;
+    }
+
+    if (!confirm(`빌드 [${buildNumber}] 로 Sign Off 하시겠어요?`)) return;
+
+    document.getElementById('signOffBtn').disabled = true;
+    showStatus(status, 'loading', 'Sign Off 처리 중...');
+
+    google.script.run
+      .withSuccessHandler(res => {
+        if (res.success) {
+          showStatus(status, 'success', `✅ Sign Off 완료! 빌드: ${buildNumber}\nSlack 알림이 발송됐어요.`);
+        } else {
+          showStatus(status, 'error', res.message || 'Sign Off 실패');
+          document.getElementById('signOffBtn').disabled = false;
+        }
+      })
+      .withFailureHandler(err => {
+        showStatus(status, 'error', '오류: ' + err.message);
+        document.getElementById('signOffBtn').disabled = false;
+      })
+      .qaSignOff(buildNumber);
+  }
+
+  // ── 공통 유틸 ──────────────────────────────────
+  function showStatus(el, type, msg) {
+    el.className = 'status ' + type;
+    el.textContent = msg;
+  }
+</script>
+
+</body>
+</html>
